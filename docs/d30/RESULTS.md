@@ -21,3 +21,5 @@
 | 2026-12-05 | qwen3.8-27b (llama.cpp, comparison) | llama.cpp b12921-08dc1cea9 (Vulkan) | 25.5 | 325 | fully on GPU, -c 32768 |
 | 2026-12-05 | gpt-oss-20b (llama.cpp, comparison) | llama.cpp b12921-08dc1cea9 (Vulkan) | 121.3 | 1619 | thinking was on; fully on GPU, -c 32768; always reasons (thinking switch ignored), reasoning tokens counted |
 | 2026-12-05 | gemma-4-12b (llama.cpp, comparison) | llama.cpp b12921-08dc1cea9 (Vulkan) | 42.7 | 648 | fully on GPU, -c 32768 |
+| 2026-12-05 | Q2_0, 19 workers, context 64k | a4c8440dd | 55.1 | 866 | STRATA_CONTEXT=64k |
+| 2026-12-05 | Q2_0, 19 workers, context 128k | a4c8440dd | 53.3 | 862 | STRATA_CONTEXT=128k |

@@ -103,7 +103,9 @@ rank the models' ability.
 
 ## Settings in use (2026-12-05)
 
-`STRATA_MODEL=Q2_0`, `STRATA_CONTEXT=32k`, `STRATA_SET=pool-workers=19` in d30-stack's `.env` (Tom's choice after the
+`STRATA_MODEL=Q2_0`, `STRATA_CONTEXT=128k`, `STRATA_SET=pool-workers=19` in d30-stack's `.env` (Tom's choice after the
 sweep: Q2_0 ties IQ2_XS on speed and did a little better on the quality prompts). The IQ2_XS and IQ3_XXS packs were
 deleted. Strata is one of three models in llama-swap (with gpt-oss-20b and gemma-4-12b), and Local Deep Research uses
-it. Not tested yet: BIOS NUMA mode (node interleaving off), contexts above 32k, Local Deep Research runs on Strata.
+it. Context went from 32k to 128k after an Open WebUI web-search chat sent a 34,845-token prompt, which Strata refused (it never truncates). Q2_0, 19 workers: 32k 54.8 / 859, 64k 55.1 / 866, 128k 53.3 / 862 tok/s (decode / prompt), expert cache 7,839 / 7,794 / 7,707 slots. A 72,941-token prompt at 128k: 74 s, the planted sentence found.
+
+Not tested yet: BIOS NUMA mode (node interleaving off), Local Deep Research runs on Strata.
