@@ -1,0 +1,1 @@
+- **Speed and models:** Measured on an RTX 5070, the Qwen3.8-Flash-Next packs (Q2_0, IQ2_XS, IQ3_XXS, IQ3_S, Coder) show prompt processing and output speeds that vary by context

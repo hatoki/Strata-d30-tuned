@@ -109,3 +109,47 @@ deleted. Strata is one of three models in llama-swap (with gpt-oss-20b and gemma
 it. Context went from 32k to 128k after an Open WebUI web-search chat sent a 34,845-token prompt, which Strata refused (it never truncates). Q2_0, 19 workers: 32k 54.8 / 859, 64k 55.1 / 866, 128k 53.3 / 862 tok/s (decode / prompt), expert cache 7,839 / 7,794 / 7,707 slots. A 72,941-token prompt at 128k: 74 s, the planted sentence found.
 
 Not tested yet: BIOS NUMA mode (node interleaving off), Local Deep Research runs on Strata.
+
+## Inkling-2-Mini (2026-12-05, measured, not in the stack)
+
+Inkling-2-Mini runs on its own engine, `strata-inkling`, which the released packages build only for AVX2. Its CMake already
+has the `STRATA_ISA_FLOOR=avx` path (for Ivy Bridge Xeons) and its HIP backend has an RDNA2 (gfx1030) path, so it builds
+for this box without source changes.
+
+- **Build:** `tools/d30/build_inkling.sh`, run in the D30 image's build stage (`strata:d30-build`, same ROCm wheel). About
+  10 minutes. It gives a 278 MiB package under `components/shapes/inkling2/engine/`. To run it, mount that `shapes`
+  folder at `/opt/strata/components/shapes` in `strata:d30` and set `FAMILY=inkling-2-mini`. The Terminal finds it
+  ("Engine for Inkling-2-Mini 0.1.74-d30 (hip) is installed") and downloads no engine.
+- **RUNPATH fix:** the HIP build leaves the build machine's ROCm folder in the program's RUNPATH, and `package_engine.py`
+  refuses that. The script sets it to `$ORIGIN` with patchelf; the ROCm libraries are copied next to the program.
+- **Card check:** `strata-inkling --version` and `--selfcheck` run on these CPUs with no `Illegal instruction`; the real
+  check was loading and serving the model below.
+- **Packs:** SQ-15 (14.3 GB) and SQ-10 (10.5 GB) from `strata-engine/Inkling-2-Mini-Strata` at the pinned commit, and the
+  DFlash 2 drafter; SHA-256 checked against `terminal/strata_control/inkling_family.py`. In `/models/strata/inkling-2-mini`.
+
+Measured with `tools/d30/bench_openai.py` against the Strata server (port 8095, a separate test container), 3 runs,
+medians, same as every row in RESULTS.md. Decode varies by about 5 tok/s run to run (the drafter adapts).
+
+| Inkling-2-Mini | decode tok/s | prompt tok/s | quality prompts passed |
+| --- | --- | --- | --- |
+| SQ-15, 32k (drafting on) | 28.6 | 188 | 7/8 (arithmetic) |
+| SQ-15, 32k, drafting off | 26.9 | 189 | |
+| SQ-10, 32k (drafting on) | 53.3 | 208 | 6/8 (arithmetic; logic answered "CarolCarol") |
+| SQ-10, 32k, `STRATA_HIP_RDNA2_MOE=1` | 49.9 | **462** | same answers, word for word |
+| SQ-10, 128k, `STRATA_HIP_RDNA2_MOE=1` | 53.4 | 462 | 7/8 with thinking on (refused the recall prompt: "I can't provide that password") |
+| gemma-4-12b (for comparison) | 42.7 | 648 | 8/8 |
+| Strata Qwen3.8-Flash-Next Q2_0, 32K | 54.8 | 859 | 7/8 thinking off, 8/8 thinking on |
+
+- **SQ-15 does not fit:** Strata puts 2.4 GB of its experts in system RAM (`--ram-experts-gb 2.40`), and the drafter
+  barely helps (+6%). SQ-10 fits on the card with the drafter.
+- **`STRATA_HIP_RDNA2_MOE=1`** (tiled expert kernels for batches of 96+ tokens, off by default) more than doubles prompt
+  reading on SQ-10: a 10,294-token prompt takes 22 s instead of 49 s. The ten quality answers were the same with and
+  without it. It did nothing for SQ-15. `STRATA_INK_MAX_PREFILL_CHUNK=2048` and `STRATA_HIPBLASLT=1` changed nothing.
+- **Context:** 128k measured the same speed as 32k.
+- **Against gemma-4-12b:** SQ-10 decodes faster (53 vs 43 tok/s) but reads prompts slower (462 vs 648) and missed two of
+  the checked prompts with thinking off, where gemma missed none. Against Strata Qwen it is slower at reading and no
+  faster at writing.
+
+Nothing in d30-stack was changed. To add it, the `strata` service would need a second container (Inkling and Qwen each
+need the whole card, so llama-swap would swap them) with `MODEL=SQ-10`, `CONTEXT=128k` and
+`STRATA_SET=STRATA_HIP_RDNA2_MOE=1`.

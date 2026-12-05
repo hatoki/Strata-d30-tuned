@@ -23,3 +23,12 @@
 | 2026-12-05 | gemma-4-12b (llama.cpp, comparison) | llama.cpp b12921-08dc1cea9 (Vulkan) | 42.7 | 648 | fully on GPU, -c 32768 |
 | 2026-12-05 | Q2_0, 19 workers, context 64k | a4c8440dd | 55.1 | 866 | STRATA_CONTEXT=64k |
 | 2026-12-05 | Q2_0, 19 workers, context 128k | a4c8440dd | 53.3 | 862 | STRATA_CONTEXT=128k |
+| 2026-12-05 | Inkling-2-Mini SQ-15, 32k, drafting auto (on) | bbfc661de | 28.6 | 188 |  |
+| 2026-12-05 | Inkling-2-Mini SQ-15, 32k, draft=off | bbfc661de | 26.9 | 189 |  |
+| 2026-12-05 | Inkling-2-Mini SQ-10, 32k, drafting auto | bbfc661de | 53.3 | 208 |  |
+| 2026-12-05 | Inkling-2-Mini SQ-10, 32k, STRATA_HIP_RDNA2_MOE=1 | bbfc661de | 49.9 | 462 |  |
+| 2026-12-05 | Inkling-2-Mini SQ-10, 32k, STRATA_INK_MAX_PREFILL_CHUNK=2048 | bbfc661de | 53.7 | 209 |  |
+| 2026-12-05 | Inkling-2-Mini SQ-10, 32k, STRATA_HIPBLASLT=1 | bbfc661de | 53.7 | 208 |  |
+| 2026-12-05 | Inkling-2-Mini SQ-10, 32k, STRATA_HIP_RDNA2_MOE=1 STRATA_INK_MAX_PREFILL_CHUNK=2048 | bbfc661de | 54.3 | 463 |  |
+| 2026-12-05 | Inkling-2-Mini SQ-15, 32k, STRATA_HIP_RDNA2_MOE=1 | bbfc661de | 28.6 | 189 |  |
+| 2026-12-05 | Inkling-2-Mini SQ-10, 128k, STRATA_HIP_RDNA2_MOE=1 | bbfc661de | 53.4 | 462 |  |

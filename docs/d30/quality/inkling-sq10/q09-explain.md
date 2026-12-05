@@ -1,0 +1,1 @@
+The sky appears blue because sunlight scatters off tiny particles in the atmosphere, a process called Rayleigh scattering. Blue light is scattered more strongly than other colors, so it dominates the sky's appearance. This scattering is what gives the sky its characteristic blue hue.

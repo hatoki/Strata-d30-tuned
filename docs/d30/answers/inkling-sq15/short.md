@@ -1,0 +1,5 @@
+A heat pump works by moving heat rather than generating it. It uses a refrigeration cycle—similar to an air conditioner—to transfer thermal energy from one place to another. In heating mode, the pump extracts heat from the outside air, ground, or water, even when it is relatively cool. That heat is then transferred indoors to warm a space.
+
+The process relies on a refrigerant circulating through a closed loop. In the evaporator, the refrigerant absorbs heat from the surroundings and turns into vapor. A compressor then raises the pressure and temperature of that vapor. In the condenser, the refrigerant releases its heat to the indoor environment and condenses back into a liquid. Finally, an expansion valve lowers its pressure, allowing the cycle to repeat.
+
+Because the heat pump moves existing thermal energy instead of creating it from scratch, it can deliver more heat energy than the electricity it consumes. This makes it an efficient heating and cooling option, especially when paired with good insulation and a well-designed system.

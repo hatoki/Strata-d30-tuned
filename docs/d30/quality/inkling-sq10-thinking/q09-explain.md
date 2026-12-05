@@ -1,0 +1,1 @@
+Sunlight contains many colors. Air molecules scatter shorter blue wavelengths more strongly than longer red and orange wavelengths. The scattered blue light reaches our eyes, making the sky appear blue, though clouds and particles can change the color.

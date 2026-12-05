@@ -1,0 +1,1 @@
+The sky appears blue because sunlight scatters off tiny molecules in the atmosphere, a process called Rayleigh scattering. Shorter wavelengths of light, such as blue, are scattered much more effectively than longer wavelengths like red. This scattered blue light reaches our eyes from all directions, creating the blue appearance of the sky.
