@@ -37,12 +37,17 @@ class Result:
     prompt_tps: float
     decode_tps: float
     text: str
-    exact: bool = True  # False: the server sent no usage, token counts are estimates
+    exact: bool = True     # False: the server sent no usage, token counts are estimates
+    thought: bool = False  # True: thinking tokens arrived (reasoning_content) although thinking was asked off
 
 
-def measure(url: str, model: str, prompt: str, max_tokens: int, api_key: str = "", timeout: float = 3600) -> Result:
-    body = {"model": model, "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens,
-            "temperature": 0, "stream": True, "stream_options": {"include_usage": True},
+def measure(url: str, model: str, prompt: str, max_tokens: int, api_key: str = "", timeout: float = 3600,
+            nonce: str = "") -> Result:
+    # nonce: a per-run prefix, so a server's prompt cache (llama.cpp's cache_prompt, Strata's prefix cache) cannot
+    # answer runs 2 and 3 from run 1 and report cached speed as prompt speed
+    content = f"{nonce}\n{prompt}" if nonce else prompt
+    body = {"model": model, "messages": [{"role": "user", "content": content}], "max_tokens": max_tokens,
+            "temperature": 0, "stream": True, "stream_options": {"include_usage": True}, "cache_prompt": False,
             "chat_template_kwargs": {"enable_thinking": False}}
     req = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
@@ -50,7 +55,7 @@ def measure(url: str, model: str, prompt: str, max_tokens: int, api_key: str = "
         req.add_header("Authorization", f"Bearer {api_key}")
     t0 = time.monotonic()
     t_first = t_last = None
-    chunks, parts, usage = 0, [], None
+    chunks, parts, usage, thought = 0, [], None, False
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         for raw in resp:
             line = raw.decode("utf-8", "replace").strip()
@@ -63,13 +68,18 @@ def measure(url: str, model: str, prompt: str, max_tokens: int, api_key: str = "
             if msg.get("usage"):
                 usage = msg["usage"]
             for ch in msg.get("choices") or []:
-                piece = (ch.get("delta") or {}).get("content") or ""
-                if piece:
+                delta = ch.get("delta") or {}
+                piece = delta.get("content") or ""
+                think = delta.get("reasoning_content") or delta.get("reasoning") or ""
+                if think:
+                    thought = True
+                if piece or think:
                     now = time.monotonic()
                     t_first = t_first or now
                     t_last = now
                     chunks += 1
-                    parts.append(piece)
+                    if piece:
+                        parts.append(piece)
     if t_first is None:
         raise RuntimeError("the server streamed no content")
     exact = bool(usage and usage.get("completion_tokens"))
@@ -78,7 +88,8 @@ def measure(url: str, model: str, prompt: str, max_tokens: int, api_key: str = "
     ttft = t_first - t0
     span = t_last - t_first
     decode = (completion - 1) / span if completion > 1 and span > 0 else 0.0
-    return Result(prompt_tokens, completion, ttft, prompt_tokens / ttft if ttft > 0 else 0.0, decode, "".join(parts), exact)
+    return Result(prompt_tokens, completion, ttft, prompt_tokens / ttft if ttft > 0 else 0.0, decode, "".join(parts), exact,
+                  thought)
 
 
 def append_row(path: str, label: str, short: list, long: list, engine: str = "", notes: str = "") -> None:
@@ -86,6 +97,8 @@ def append_row(path: str, label: str, short: list, long: list, engine: str = "",
     pre = statistics.median(r.prompt_tps for r in long)
     if not all(r.exact for r in short + long):
         notes = ("~ estimated token counts; " + notes).strip("; ")
+    if any(r.thought for r in short + long):
+        notes = ("thinking was on; " + notes).strip("; ")
     new = not os.path.exists(path) or os.path.getsize(path) == 0
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
@@ -121,9 +134,11 @@ def main(argv=None) -> int:
     key = os.environ.get(a.api_key_env, "") if a.api_key_env else ""
     lp = long_prompt()
     short, long = [], []
+    stamp = time.strftime("%H%M%S")
     for i in range(a.runs):
-        s = measure(a.url, a.model, SHORT_PROMPT, SHORT_MAX, key)
-        l = measure(a.url, a.model, lp, LONG_MAX, key)
+        # SHORT goes first, so llama-swap's model start lands on its first-token time, which no column uses
+        s = measure(a.url, a.model, SHORT_PROMPT, SHORT_MAX, key, nonce=f"[run {stamp}-{i}]")
+        l = measure(a.url, a.model, lp, LONG_MAX, key, nonce=f"[run {stamp}-{i}]")
         short.append(s)
         long.append(l)
         print(f"run {i + 1}: decode {s.decode_tps:.1f} tok/s, prompt {l.prompt_tps:.0f} tok/s "

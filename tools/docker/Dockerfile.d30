@@ -3,33 +3,46 @@
 #
 #   docker build -t strata:d30 --build-arg STRATA_COMMIT=$(git rev-parse HEAD) -f tools/docker/Dockerfile.d30 .
 #
-# Stage 1 compiles the engine package with tools/packaging/build_hip_linux.sh (VARIANT=rx6000, ARCHS=gfx1030, ISA_FLOOR=avx)
+# Stage 1 installs ROCm from AMD's TheRock wheels and compiles the engine package with tools/packaging/build_hip_linux.sh
+# (VARIANT=rx6000, ARCHS=gfx1030, ISA_FLOOR=avx)
 # plus strata-device for a quick card check. Stages 2 and 3 are Dockerfile.src's Terminal and runtime stages with the
 # AMD (hip) libraries of tools/docker/Dockerfile. Same entrypoint, /data volume, port and settings as the stock images
 # (tools/docker/entrypoint.sh, docs/DOCKER.md). Run notes: docs/d30/README.md.
 
-ARG ROCM_IMAGE=rocm/dev-ubuntu-24.04:7.2-complete
 ARG RUNTIME_BASE=ubuntu:24.04
 
 # ---- 1. compile the engine package
-FROM ${ROCM_IMAGE} AS engine-build
+# ROCm comes from AMD's TheRock wheels for the RDNA2 family (gfx103X-all), the layout build_hip_linux.sh is written for
+# (HP = _rocm_sdk_devel, CORE = _rocm_sdk_core, LIBW = _rocm_sdk_libraries_gfx103X_all) and the one setup.py installs
+# for an RX 6800. The nightly index is pruned over time: if the pinned version is gone, pass a newer one with
+# --build-arg ROCM_WHEEL=... (terminal/setup.py ROCM_FAMILY_PINS has the tested pin).
+FROM ${RUNTIME_BASE} AS engine-build
 ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential ca-certificates cmake git ninja-build patchelf binutils file python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
+ARG ROCM_INDEX=https://rocm.nightlies.amd.com/v2/gfx103X-all/
+ARG ROCM_WHEEL=7.13.0a20260515
+RUN python3 -m venv /rocm \
+ && /rocm/bin/pip install --no-cache-dir --disable-pip-version-check --index-url "$ROCM_INDEX" "rocm[libraries,devel]==$ROCM_WHEEL" \
+ && /rocm/bin/rocm-sdk path --root
 WORKDIR /src
 COPY . .
 ARG STRATA_COMMIT=unknown
 ARG JOBS=
 RUN set -e; \
     jobs=${JOBS:-$(nproc)}; \
-    VARIANT=rx6000 ARCHS=gfx1030 ISA_FLOOR=avx HP=/opt/rocm OUT=/work COMMIT="$STRATA_COMMIT" JOBS="$jobs" \
+    hp=$(/rocm/bin/rocm-sdk path --root); \
+    sp=$(/rocm/bin/python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])'); \
+    core="$sp/_rocm_sdk_core"; [ -d "$core" ] || core="$hp"; \
+    libw=$(ls -d "$sp"/_rocm_sdk_libraries_* | head -1); \
+    echo "HP=$hp CORE=$core LIBW=$libw"; \
+    VARIANT=rx6000 ARCHS=gfx1030 ISA_FLOOR=avx HP="$hp" CORE="$core" LIBW="$libw" OUT=/work COMMIT="$STRATA_COMMIT" JOBS="$jobs" \
         bash tools/packaging/build_hip_linux.sh || true; \
     cat /work/build.status; \
-    if grep -q ABORT /work/build.status; then \
-      for f in /work/cfg.log /work/build.log; do [ -f "$f" ] && { echo "== tail of $f"; tail -n 60 "$f"; }; done; exit 1; \
+    if ! grep -q BUILD-DONE /work/build.status; then \
+      for f in /work/*.log; do echo "== tail of $f"; tail -n 40 "$f"; done; exit 1; \
     fi; \
-    test -d /work/components/engine; \
     cmake --build /work/b --target strata-device -j "$jobs"; \
     mkdir -p /engine /tools; \
     cp -a /work/components/engine/. /engine/; \

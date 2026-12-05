@@ -15,8 +15,8 @@ GAP = 0.05
 
 
 class FakeServer:
-    def __init__(self, chunks=10, prompt_tokens=1000, usage=True):
-        self.chunks, self.prompt_tokens, self.usage = chunks, prompt_tokens, usage
+    def __init__(self, chunks=10, prompt_tokens=1000, usage=True, reasoning=0):
+        self.chunks, self.prompt_tokens, self.usage, self.reasoning = chunks, prompt_tokens, usage, reasoning
         self.seen = []
         outer = self
 
@@ -32,7 +32,8 @@ class FakeServer:
                 self.end_headers()
                 for i in range(outer.chunks):
                     time.sleep(GAP)
-                    d = {"choices": [{"index": 0, "delta": {"content": f"w{i} "}}]}
+                    field = "reasoning_content" if i < outer.reasoning else "content"
+                    d = {"choices": [{"index": 0, "delta": {field: f"w{i} "}}]}
                     self.wfile.write(f"data: {json.dumps(d)}\n\n".encode())
                     self.wfile.flush()
                 if outer.usage:
@@ -83,6 +84,37 @@ class BenchTests(unittest.TestCase):
         finally:
             s.close()
         self.assertEqual(s.seen[0]["auth"], "Bearer k1")
+
+    def test_request_disables_prompt_cache_and_adds_nonce(self):
+        s = FakeServer(chunks=3)
+        try:
+            bench_openai.measure(s.url, "m", "the prompt", 16, nonce="run-7")
+        finally:
+            s.close()
+        body = s.seen[0]["body"]
+        self.assertIs(body["cache_prompt"], False)
+        content = body["messages"][0]["content"]
+        self.assertTrue(content.startswith("run-7"), content)
+        self.assertIn("the prompt", content)
+
+    def test_reasoning_tokens_count_for_timing(self):
+        s = FakeServer(chunks=10, reasoning=4)
+        try:
+            r = bench_openai.measure(s.url, "m", "hello", 256)
+        finally:
+            s.close()
+        self.assertTrue(r.thought)
+        expected = 1 / GAP  # timing starts at the first reasoning token: 9 tokens over 9 gaps
+        self.assertLess(abs(r.decode_tps - expected) / expected, 0.15, r.decode_tps)
+
+    def test_only_reasoning_is_not_an_error(self):
+        s = FakeServer(chunks=5, reasoning=5)
+        try:
+            r = bench_openai.measure(s.url, "m", "hello", 256)
+        finally:
+            s.close()
+        self.assertTrue(r.thought)
+        self.assertEqual(r.completion_tokens, 5)
 
     def test_append_row_median(self):
         R = bench_openai.Result
