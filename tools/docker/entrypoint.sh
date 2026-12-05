@@ -77,7 +77,8 @@ fi
 
 # ---- plain warnings (never refusals)
 cpuinfo="${STRATA_CPUINFO:-/proc/cpuinfo}"
-if [ -r "$cpuinfo" ] && grep -q '^flags' "$cpuinfo" && ! grep -m1 '^flags' "$cpuinfo" | grep -qw avx2; then
+# STRATA_ENGINE_ISA_FLOOR: set by an image whose engine was built for a lower floor (Dockerfile.d30: avx), so no warning.
+if [ -z "${STRATA_ENGINE_ISA_FLOOR:-}" ] && [ -r "$cpuinfo" ] && grep -q '^flags' "$cpuinfo" && ! grep -m1 '^flags' "$cpuinfo" | grep -qw avx2; then
   warn "This computer's CPU has no AVX2. The engine is built for CPUs with AVX2 and may stop with 'illegal instruction'."
 fi
 limit=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)

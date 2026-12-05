@@ -90,7 +90,7 @@ RUN printf '#!/bin/sh\nd=$(ls -d /opt/strata/components/engine/*/ | head -1)\nLD
         > /usr/local/bin/strata-device && chmod 0755 /usr/local/bin/strata-device
 ENV STRATA_COMPONENTS_DIR=/opt/strata/components STRATA_INSTALL_DIR=/data/install XDG_STATE_HOME=/data/state \
     XDG_CONFIG_HOME=/data/config HOME=/data/home PORT=8080 LANG=C.UTF-8 PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1 STRATA_IN_DOCKER=1 \
-    VISION=off
+    VISION=off STRATA_ENGINE_ISA_FLOOR=avx
 VOLUME ["/data"]
 EXPOSE 8080
 LABEL org.opencontainers.image.title="Strata (D30)" com.strata.flavor="hip" com.strata.build="from-source-d30" \

@@ -157,6 +157,16 @@ class Entrypoint(unittest.TestCase):
         self.assertIn("API_KEY is short", err)
         self.assertIn("HOST is from the older image", err)
 
+    def test_no_avx2_warns_unless_the_image_engine_has_a_lower_floor(self):
+        for extra, warned in (({}, True), ({"STRATA_ENGINE_ISA_FLOOR": "avx"}, False)):
+            env = self.env(MODEL="Q2_0", **extra)
+            (self.tmp / "cpuinfo").write_text("flags : fpu avx f16c sse4_2\n")    # Ivy Bridge: AVX, no AVX2
+            p = subprocess.Popen([SH, str(self.script)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.wait_for("--show-key")
+            code, out, err = self.stop(p)
+            self.assertEqual("has no AVX2" in err, warned, extra)
+            self.log.unlink()
+
     def test_a_changed_card_drops_the_saved_run_settings_of_the_old_card(self):
         install = self.tmp / "data" / "install"
         install.mkdir(parents=True)
