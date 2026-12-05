@@ -101,7 +101,9 @@ Same benchmark and prompts. gpt-oss always reasons: its decode speed counts reas
 These ten prompts are easy for every model once it can think; they guard against a pack answering worse, and do not
 rank the models' ability.
 
-## Best settings so far
+## Settings in use (2026-12-05)
 
-`STRATA_CONTEXT=32k`, `STRATA_SET=pool-workers=19`, pack IQ2_XS or Q2_0 (a tie on speed; Q2_0 did a little better on
-the quality prompts). Not yet tested: BIOS NUMA mode (node interleaving off).
+`STRATA_MODEL=Q2_0`, `STRATA_CONTEXT=32k`, `STRATA_SET=pool-workers=19` in d30-stack's `.env` (Tom's choice after the
+sweep: Q2_0 ties IQ2_XS on speed and did a little better on the quality prompts). The IQ2_XS and IQ3_XXS packs were
+deleted. Strata is one of three models in llama-swap (with gpt-oss-20b and gemma-4-12b), and Local Deep Research uses
+it. Not tested yet: BIOS NUMA mode (node interleaving off), contexts above 32k, Local Deep Research runs on Strata.
