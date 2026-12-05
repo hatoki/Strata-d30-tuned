@@ -32,6 +32,24 @@ python3 tools/d30/bench_openai.py --url http://127.0.0.1:8081 --model qwen3.8-fl
   --api-key-env STRATA_API_KEY --label "what changed" --answers docs/d30/answers/<name>
 ```
 
+## Decisions (build and serving)
+
+- **ROCm:** the pinned TheRock wheel `7.13.0a20260515` (gfx103X-all) was still on AMD's index on 2026-12-05, so the
+  Dockerfile keeps it. Newer 7.14 nightlies exist, but setup.py notes they time out on gfx103X.
+- **Docker builder:** the D30 has no buildx, so the legacy builder is used. It runs every stage and does not accept
+  `--progress`; the build command above works as written.
+- **`strata-device` link fix:** `strata_core` (pinned.cu, the NUMA arena) calls `expert_layout()` from
+  `strata_kernels_cpu`. Upstream added that library to `strata-load`'s link line but not to `strata-device`'s, so the
+  card-check tool failed to link (`ld.lld: undefined symbol: strata::kernels::cpu::expert_layout()`). Fixed in
+  `engine/cmake/strata_gpu_engine.cmake` for `strata-device` only; the `strata` engine's link line is unchanged.
+- **Engine build time:** the engine itself compiles and packages in about 5 minutes on the D30 (40 threads), not 30-60.
+- **d30-stack:** the `strata` service takes its model, context, cores and engine settings from `.env`
+  (`STRATA_MODEL`, `STRATA_CONTEXT`, `STRATA_CPUS`, `STRATA_SET`), so the sweep changes Strata's cores without moving
+  the other AI containers. Model files go in `/models/strata` (mounted at `/data/Strata-data/models`).
+  llama-swap's `healthCheckTimeout` stays at its existing 3600 s, not 900: a first start downloads and tunes.
+- **llama-swap reloads on config change** (`-watch-config`): saving `config.yaml` stops a model that is loading or
+  downloading. Edit it only when nothing is loading.
+
 ## Best settings so far
 
 None measured yet.
