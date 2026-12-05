@@ -32,3 +32,4 @@
 | 2026-12-05 | Inkling-2-Mini SQ-10, 32k, STRATA_HIP_RDNA2_MOE=1 STRATA_INK_MAX_PREFILL_CHUNK=2048 | bbfc661de | 54.3 | 463 |  |
 | 2026-12-05 | Inkling-2-Mini SQ-15, 32k, STRATA_HIP_RDNA2_MOE=1 | bbfc661de | 28.6 | 189 |  |
 | 2026-12-05 | Inkling-2-Mini SQ-10, 128k, STRATA_HIP_RDNA2_MOE=1 | bbfc661de | 53.4 | 462 |  |
+| 2026-12-05 | Inkling-2-Mini SQ-10, 128k, STRATA_HIP_RDNA2_MOE=1, via llama-swap (d30-stack) | 4de7a5b0b | 53.0 | 463 |  |

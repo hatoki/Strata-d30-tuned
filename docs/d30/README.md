@@ -150,6 +150,7 @@ medians, same as every row in RESULTS.md. Decode varies by about 5 tok/s run to 
   the checked prompts with thinking off, where gemma missed none. Against Strata Qwen it is slower at reading and no
   faster at writing.
 
-Nothing in d30-stack was changed. To add it, the `strata` service would need a second container (Inkling and Qwen each
-need the whole card, so llama-swap would swap them) with `MODEL=SQ-10`, `CONTEXT=128k` and
-`STRATA_SET=STRATA_HIP_RDNA2_MOE=1`.
+**In use (Tom's choice, 2026-12-05):** d30-stack serves it as a fourth llama-swap model, `inkling-2-mini-strata`, from
+its own container (`strata-inkling`: `MODEL=SQ-10`, `CONTEXT=128k`, `STRATA_SET=STRATA_HIP_RDNA2_MOE=1`). The engine
+package and the packs are in `/models/strata-inkling`. Through llama-swap: 53.0 tok/s decode, 463 tok/s prompt. Inkling
+and Qwen each need the whole card, so llama-swap runs one at a time. Switching from Inkling to Qwen took 84 s.
