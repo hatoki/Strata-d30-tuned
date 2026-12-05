@@ -1,0 +1,88 @@
+# Strata for one machine: a Lenovo ThinkStation D30 with 2x Xeon E5-2680 v2 (Ivy Bridge: AVX + F16C, no AVX2/FMA/BMI2)
+# and a Radeon RX 6800 (gfx1030). Built from source, because no released engine runs on a CPU without AVX2.
+#
+#   docker build -t strata:d30 --build-arg STRATA_COMMIT=$(git rev-parse HEAD) -f tools/docker/Dockerfile.d30 .
+#
+# Stage 1 compiles the engine package with tools/packaging/build_hip_linux.sh (VARIANT=rx6000, ARCHS=gfx1030, ISA_FLOOR=avx)
+# plus strata-device for a quick card check. Stages 2 and 3 are Dockerfile.src's Terminal and runtime stages with the
+# AMD (hip) libraries of tools/docker/Dockerfile. Same entrypoint, /data volume, port and settings as the stock images
+# (tools/docker/entrypoint.sh, docs/DOCKER.md). Run notes: docs/d30/README.md.
+
+ARG ROCM_IMAGE=rocm/dev-ubuntu-24.04:7.2-complete
+ARG RUNTIME_BASE=ubuntu:24.04
+
+# ---- 1. compile the engine package
+FROM ${ROCM_IMAGE} AS engine-build
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates cmake git ninja-build patchelf binutils file python3 python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY . .
+ARG STRATA_COMMIT=unknown
+ARG JOBS=
+RUN set -e; \
+    jobs=${JOBS:-$(nproc)}; \
+    VARIANT=rx6000 ARCHS=gfx1030 ISA_FLOOR=avx HP=/opt/rocm OUT=/work COMMIT="$STRATA_COMMIT" JOBS="$jobs" \
+        bash tools/packaging/build_hip_linux.sh || true; \
+    cat /work/build.status; \
+    if grep -q ABORT /work/build.status; then \
+      for f in /work/cfg.log /work/build.log; do [ -f "$f" ] && { echo "== tail of $f"; tail -n 60 "$f"; }; done; exit 1; \
+    fi; \
+    test -d /work/components/engine; \
+    cmake --build /work/b --target strata-device -j "$jobs"; \
+    mkdir -p /engine /tools; \
+    cp -a /work/components/engine/. /engine/; \
+    cp /work/b/strata-device /tools/
+
+# ---- 2. the Terminal (the release archive, built here)
+FROM ${RUNTIME_BASE} AS terminal
+ARG STRATA_COMMIT=
+ENV STRATA_BUILD_COMMIT=${STRATA_COMMIT}
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates git && rm -rf /var/lib/apt/lists/*
+COPY . /src/
+RUN python3 /src/tools/packaging/package_terminal.py --out /out --cache /cache \
+ && mkdir -p /opt/strata \
+ && tar -xzf /out/strata-terminal-*-linux-x86_64.tar.gz -C /opt/strata \
+ && mv /opt/strata/strata-terminal-* /opt/strata/terminal \
+ && /opt/strata/terminal/bin/strata --version
+RUN test -f /opt/strata/terminal/third_party/strata-gguf-py/gguf/__init__.py
+
+# ---- 3. the runtime image
+FROM ${RUNTIME_BASE}
+ARG STRATA_VERSION=d30
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends tini ca-certificates libgomp1 libatomic1 libnuma1 zlib1g \
+        libdrm2 libdrm-amdgpu1 libelf1t64 libtinfo6 libpci3 \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+COPY --from=terminal /opt/strata/terminal /opt/strata/terminal
+COPY --from=engine-build /engine/ /opt/strata/components/engine/
+COPY --from=engine-build /tools/strata-device /opt/strata/tools/strata-device
+COPY tools/docker/entrypoint.sh tools/docker/healthcheck.sh /opt/strata/
+COPY tools/docker/strata-wrapper.sh /usr/local/bin/strata
+RUN chmod 0755 /opt/strata/entrypoint.sh /opt/strata/healthcheck.sh /usr/local/bin/strata /opt/strata/tools/strata-device
+RUN set -e; \
+    for d in /opt/strata/components/engine/*/; do \
+      [ -d "$d" ] || continue; \
+      miss=$(find "$d" -type f \( -name 'strata*' -o -name '*.so' -o -name '*.so.*' \) ! -name '*.json' ! -name '*.txt' | while read -r f; do \
+               head -c4 "$f" | grep -q ELF || continue; \
+               LD_LIBRARY_PATH="$d" ldd "$f" 2>/dev/null | grep 'not found' | sed "s|^|$(basename "$f"): |"; \
+             done | sort -u); \
+      if [ -n "$miss" ]; then echo "MISSING LIBRARIES in $d"; echo "$miss"; exit 1; fi; \
+      echo "libraries of $d resolve inside this image"; \
+    done
+# strata-device finds the ROCm libraries in the engine package folder
+RUN printf '#!/bin/sh\nd=$(ls -d /opt/strata/components/engine/*/ | head -1)\nLD_LIBRARY_PATH="$d" exec /opt/strata/tools/strata-device "$@"\n' \
+        > /usr/local/bin/strata-device && chmod 0755 /usr/local/bin/strata-device
+ENV STRATA_COMPONENTS_DIR=/opt/strata/components STRATA_INSTALL_DIR=/data/install XDG_STATE_HOME=/data/state \
+    XDG_CONFIG_HOME=/data/config HOME=/data/home PORT=8080 LANG=C.UTF-8 PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1 STRATA_IN_DOCKER=1 \
+    VISION=off
+VOLUME ["/data"]
+EXPOSE 8080
+LABEL org.opencontainers.image.title="Strata (D30)" com.strata.flavor="hip" com.strata.build="from-source-d30" \
+      org.opencontainers.image.version="${STRATA_VERSION}"
+HEALTHCHECK --interval=30s --timeout=8s --start-period=2h --retries=3 CMD ["/opt/strata/healthcheck.sh"]
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/bin/tini", "--", "/opt/strata/entrypoint.sh"]
+CMD ["run"]
