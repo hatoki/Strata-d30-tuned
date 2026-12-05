@@ -1,0 +1,1 @@
+Sunlight enters Earth's atmosphere and scatters in all directions as it interacts with gas molecules. Because shorter wavelengths of light, such as blue and violet, scatter much more strongly than longer wavelengths like red, the blue light is dispersed across the sky. Our eyes are more sensitive to blue than violet, so we perceive the sky as predominantly blue.

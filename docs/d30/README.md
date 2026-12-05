@@ -50,6 +50,42 @@ python3 tools/d30/bench_openai.py --url http://127.0.0.1:8081 --model qwen3.8-fl
 - **llama-swap reloads on config change** (`-watch-config`): saving `config.yaml` stops a model that is loading or
   downloading. Edit it only when nothing is loading.
 
+## Sweep notes (2026-12-05, all numbers in RESULTS.md)
+
+Measured with `tools/d30/bench_openai.py` through llama-swap, 3 runs each, medians. Run-to-run noise on decode is about
+3 tok/s (the first run is lower while the expert cache warms), so differences under about 5% are not real.
+
+- **Strata vs llama.cpp:** IQ2_XS with Strata's own defaults: 54.0 tok/s decode and 831 tok/s prompt, against 9.0 and 29
+  for llama.cpp UD-Q3_K_XL (`--n-cpu-moe 99`). A ~9,800-token prompt takes 12 s instead of 340 s.
+- **CPU workers:** 9 (default, socket 0) 54.0; 19 (all physical cores, both sockets) 57.3; 29: 58.2; 39 (with
+  hyperthreads) 44.9. 19 and 29 are a tie; 19 leaves the hyperthreads free. The whole container on socket 0 with 9
+  workers: 52.5, the same as the default. With interleaved RAM a second socket costs nothing extra.
+- **`pcie-frac`** 0 / 0.15 / 0.55: 58.0 / 57.9 / 55.1. The engine's automatic value (0.34, adapted to ~0.6 while
+  serving) is as good; leave it unset.
+- **`adapt-every`** 0: 41.4 (a fixed expert cache is much slower); 1: 57.4, the same as the default 4.
+- **`STRATA_HIP_PROMPT_F16=1`:** no change (834 vs 836 tok/s prompt).
+- **Context 32k:** 56.9 vs 57.3 at 16k; costs 167 of ~7,750 expert-cache slots. Worth having.
+- **Packs at 19 workers, 32k:** IQ2_XS 56.9 / 836, Q2_0 54.8 / 859, IQ3_XXS 45.3 / 776.
+- **`--set` values are sticky.** They are saved in the preset and come back at the next start even when `STRATA_SET`
+  no longer names them. Clear one with `KEY=none` (engine options) or `KEY=unset` (`STRATA_*` variables). One sweep run
+  was invalid because of this; it is marked in RESULTS.md.
+
+## Quality (tools/d30/quality_prompts.py, answers in docs/d30/quality/)
+
+Ten fixed prompts, temperature 0, thinking off; eight are checked automatically.
+
+| | checked prompts passed | wrong |
+| --- | --- | --- |
+| llama.cpp UD-Q3_K_XL (baseline) | 4/8 | bat-and-ball, arithmetic, ordering; refused the recall prompt ("cannot provide passwords") |
+| Strata IQ2_XS | 5/8 | bat-and-ball, arithmetic, ordering |
+| Strata Q2_0 | 7/8 | bat-and-ball |
+| Strata IQ3_XXS | 6/8 | bat-and-ball, arithmetic |
+
+No Strata pack answered worse than the baseline. The code and list prompts were correct for all four. One prompt
+either way is within chance, so this shows "not worse", not a ranking. Thinking was off; with thinking on it was not
+measured.
+
 ## Best settings so far
 
-None measured yet.
+`STRATA_CONTEXT=32k`, `STRATA_SET=pool-workers=19`, pack IQ2_XS or Q2_0 (a tie on speed; Q2_0 did a little better on
+the quality prompts). Not yet tested: BIOS NUMA mode (node interleaving off).

@@ -1,0 +1,1 @@
+Sunlight reaches Earth's atmosphere and is scattered in all directions by the gases and particles in the air. Blue light is scattered more than other colors because it travels as shorter, smaller waves, a phenomenon known as Rayleigh scattering. This scattered blue light is what we see when we look up at the sky.

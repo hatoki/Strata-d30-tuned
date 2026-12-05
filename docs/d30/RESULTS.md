@@ -3,3 +3,18 @@
 | date | label | engine | SHORT decode tok/s | LONG prompt tok/s | notes |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-05 | llama.cpp UD-Q3_K_XL n-cpu-moe 99 (baseline) | llama.cpp b12921-08dc1cea9 (Vulkan) | 9.0 | 29 | -t 20, -c 16384, AI_CPUS 0-39 |
+| 2026-12-05 | Strata IQ2_XS defaults (9 workers socket 0, pcie_frac auto) | a05ed8475 | 54.0 | 831 |  |
+| 2026-12-05 | pool-workers 19 (both sockets) | a05ed8475 | 57.3 | 835 | STRATA_SET=pool-workers=19 |
+| 2026-12-05 | pool-workers 39 (both sockets + HT) | a05ed8475 | 44.9 | 834 | STRATA_SET=pool-workers=39 |
+| 2026-12-05 | pool-workers 29 | a05ed8475 | 58.2 | 834 | STRATA_SET=pool-workers=29 |
+| 2026-12-05 | container on socket 0 only, default 9 workers | a05ed8475 | 30.4 | 826 | INVALID: ran with 29 workers (pool-workers=29 saved in the preset from the run before) |
+| 2026-12-05 | container on socket 0 only, 9 workers | a05ed8475 | 52.5 | 832 | STRATA_CPUS=0-9,20-29 STRATA_SET=pool-workers=9 |
+| 2026-12-05 | 19 workers, pcie-frac 0 | a05ed8475 | 58.0 | 826 | STRATA_SET=pool-workers=19 pcie-frac=0 |
+| 2026-12-05 | 19 workers, pcie-frac 0.15 | a05ed8475 | 57.9 | 836 | STRATA_SET=pool-workers=19 pcie-frac=0.15 |
+| 2026-12-05 | 19 workers, pcie-frac 0.55 | a05ed8475 | 55.1 | 836 | STRATA_SET=pool-workers=19 pcie-frac=0.55 |
+| 2026-12-05 | 19 workers, adapt-every 0 | a05ed8475 | 41.4 | 834 | STRATA_SET=pool-workers=19 pcie-frac=none adapt-every=0 |
+| 2026-12-05 | 19 workers, adapt-every 1 | a05ed8475 | 57.4 | 839 | STRATA_SET=pool-workers=19 pcie-frac=none adapt-every=1 |
+| 2026-12-05 | 19 workers, STRATA_HIP_PROMPT_F16=1 | a05ed8475 | 58.0 | 834 | STRATA_SET=pool-workers=19 adapt-every=none STRATA_HIP_PROMPT_F16=1 |
+| 2026-12-05 | 19 workers, context 32k | a05ed8475 | 56.9 | 836 | STRATA_CONTEXT=32k STRATA_SET=pool-workers=19 STRATA_HIP_PROMPT_F16=unset |
+| 2026-12-05 | Q2_0, 19 workers, 32k | a05ed8475 | 54.8 | 859 | STRATA_MODEL=Q2_0 STRATA_CONTEXT=32k STRATA_SET=pool-workers=19 STRATA_HIP_PROMPT_F16=unset |
+| 2026-12-05 | IQ3_XXS, 19 workers, 32k | a05ed8475 | 45.3 | 776 | STRATA_MODEL=IQ3_XXS STRATA_CONTEXT=32k STRATA_SET=pool-workers=19 STRATA_HIP_PROMPT_F16=unset |
