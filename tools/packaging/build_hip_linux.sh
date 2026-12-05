@@ -14,6 +14,7 @@
 #   NO_PACKAGE=1                     stop after the stage folder
 #   SHAPE=q4_lite                    the engine of a model shape, its own component (tools/packaging/shape_build.sh)
 #   VISION_HIP_DEFS="-D..."          extra cmake definitions for the GPU reader only
+#   ISA_FLOOR=avx                    engine for CPUs without AVX2 (avx: Sandy/Ivy Bridge, none: SSE4.2); default: the AVX2 release build
 #
 # Both readers get RUNPATH $ORIGIN (terminal/tools/vision/CMakeLists.txt), and every bundled library is patched to $ORIGIN, so the
 # component folder runs from anywhere with nothing from the environment (tools/packaging/binary_deps.py checks it).
@@ -55,11 +56,15 @@ st "start $V ($ARCHS) commit $COMMIT"
 cd "$SRC" || exit 1
 . "$SRC/tools/packaging/shape_build.sh"; shape_setup "$SRC"
 . "$SRC/tools/packaging/symbols_build.sh"
+# ISA_FLOOR=avx|none: an engine for CPUs without AVX2, built for that floor instead of the AVX2 release baseline (engine/CMakeLists.txt,
+# STRATA_ISA_FLOOR). The two exclude each other, so STRATA_PORTABLE is dropped. Unset: the release build, unchanged.
+CPUFLAGS=(-DSTRATA_PORTABLE=ON)
+[ -n "${ISA_FLOOR:-}" ] && CPUFLAGS=("-DSTRATA_ISA_FLOOR=$ISA_FLOOR")
 if [ -z "${VISION_ONLY:-}" ]; then
   # STRATA_CMAKE_EXTRA: more configure arguments for the engine build, e.g. -DSTRATA_GEOMETRY_FILE=/abs/path/geometry.hpp (a new model shape)
   # shellcheck disable=SC2086
   cmake -G Ninja -S engine -B "$OUT/b" -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_HIP=ON -DSTRATA_ENABLE_CUDA=OFF -DSTRATA_BUILD_TESTS=OFF \
-    "-DCMAKE_HIP_ARCHITECTURES=$ARCHS" "${HIPDEFS[@]}" -DSTRATA_PORTABLE=ON \
+    "-DCMAKE_HIP_ARCHITECTURES=$ARCHS" "${HIPDEFS[@]}" "${CPUFLAGS[@]}" \
     "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath,'\$ORIGIN' -Wl,--enable-new-dtags -Wl,--build-id=sha1" ${STRATA_CMAKE_EXTRA:-} $shape_cmake $sym_cmake > "$OUT/cfg.log" 2>&1
   chk $? "engine configured"
   nice -n 10 cmake --build "$OUT/b" --target strata -j "$JOBS" > "$OUT/build.log" 2>&1
