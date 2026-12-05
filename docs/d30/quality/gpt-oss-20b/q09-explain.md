@@ -1,0 +1,1 @@
+The sky appears blue because sunlight contains all colors, but the Earth's atmosphere scatters shorter wavelengths more efficiently. Rayleigh scattering preferentially redirects blue light in all directions, filling the sky with that color. As a result, when we look up, we see a predominance of scattered blue light rather than the other colors.

@@ -18,3 +18,6 @@
 | 2026-12-05 | 19 workers, context 32k | a05ed8475 | 56.9 | 836 | STRATA_CONTEXT=32k STRATA_SET=pool-workers=19 STRATA_HIP_PROMPT_F16=unset |
 | 2026-12-05 | Q2_0, 19 workers, 32k | a05ed8475 | 54.8 | 859 | STRATA_MODEL=Q2_0 STRATA_CONTEXT=32k STRATA_SET=pool-workers=19 STRATA_HIP_PROMPT_F16=unset |
 | 2026-12-05 | IQ3_XXS, 19 workers, 32k | a05ed8475 | 45.3 | 776 | STRATA_MODEL=IQ3_XXS STRATA_CONTEXT=32k STRATA_SET=pool-workers=19 STRATA_HIP_PROMPT_F16=unset |
+| 2026-12-05 | qwen3.8-27b (llama.cpp, comparison) | llama.cpp b12921-08dc1cea9 (Vulkan) | 25.5 | 325 | fully on GPU, -c 32768 |
+| 2026-12-05 | gpt-oss-20b (llama.cpp, comparison) | llama.cpp b12921-08dc1cea9 (Vulkan) | 121.3 | 1619 | thinking was on; fully on GPU, -c 32768; always reasons (thinking switch ignored), reasoning tokens counted |
+| 2026-12-05 | gemma-4-12b (llama.cpp, comparison) | llama.cpp b12921-08dc1cea9 (Vulkan) | 42.7 | 648 | fully on GPU, -c 32768 |

@@ -1,0 +1,1 @@
+The bug is that the initial value of `m` is set to `0` instead of the first element of the list (or negative infinity), which causes the function to incorrectly return `0` if all numbers in the list are negative.

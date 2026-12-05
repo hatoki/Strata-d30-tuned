@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fixed quality prompts for the D30 (docs/superpowers/specs/2026-12-05-d30-tuning-design.md, "Anti-goals").
 
-Ten prompts at temperature 0, thinking off: reasoning, maths, code, Korean and English, instruction following and a
+Ten prompts at temperature 0, thinking off (--thinking turns it on): reasoning, maths, code, Korean and English, instruction following and a
 ~4,000-token recall test. Prompts with one right answer are checked automatically (PASS/FAIL); the others are saved for
 reading side by side. Answers go to DIR/qN.md and a summary to DIR/summary.md. Standard library only.
 
@@ -49,9 +49,9 @@ PROMPTS = [
 ]
 
 
-def ask(url: str, model: str, prompt: str, max_tokens: int, api_key: str) -> tuple[str, float]:
+def ask(url: str, model: str, prompt: str, max_tokens: int, api_key: str, thinking: bool = False) -> tuple[str, float]:
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0,
-            "max_tokens": max_tokens, "chat_template_kwargs": {"enable_thinking": False}}
+            "max_tokens": max_tokens, "chat_template_kwargs": {"enable_thinking": thinking}}
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
@@ -68,6 +68,10 @@ def main() -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--out", required=True, help="folder for the answers")
     ap.add_argument("--api-key-env", default="", help="name of the environment variable that holds the API key")
+    ap.add_argument("--extra-tokens", type=int, default=0,
+                    help="added to every prompt's max_tokens, for models that always reason first (gpt-oss): without it "
+                         "the reasoning uses up the budget and the answer is empty")
+    ap.add_argument("--thinking", action="store_true", help="thinking on (use with --extra-tokens)")
     a = ap.parse_args()
     key = os.environ.get(a.api_key_env, "") if a.api_key_env else ""
     out = Path(a.out)
@@ -75,7 +79,7 @@ def main() -> int:
     rows = []
     for i, (name, prompt, max_tokens, check) in enumerate(PROMPTS, 1):
         prompt = prompt if prompt is not None else _recall_prompt()
-        answer, secs = ask(a.url, a.model, prompt, max_tokens, key)
+        answer, secs = ask(a.url, a.model, prompt, max_tokens + a.extra_tokens, key, a.thinking)
         (out / f"q{i:02d}-{name}.md").write_text(answer.strip() + "\n", encoding="utf-8")
         verdict = "read" if check is None else ("PASS" if re.search(check, answer) else "FAIL")
         rows.append(f"| {i} | {name} | {verdict} | {secs:.1f} s | {answer.strip().splitlines()[0][:60].replace('|', '/') if answer.strip() else ''} |")

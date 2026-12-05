@@ -85,6 +85,22 @@ No Strata pack answered worse than the baseline. The code and list prompts were 
 either way is within chance, so this shows "not worse", not a ranking. Thinking was off; with thinking on it was not
 measured.
 
+## Against the other models in the stack (llama.cpp, fully on the GPU, 32K context)
+
+Same benchmark and prompts. gpt-oss always reasons: its decode speed counts reasoning tokens, and its quality run needed
+`--extra-tokens 2048` (without it the reasoning used up the budget and every answer was empty).
+
+| model | decode tok/s | prompt tok/s | quality prompts passed |
+| --- | --- | --- | --- |
+| gpt-oss-20b | 121.3 | 1619 | 8/8 (always reasons) |
+| gemma-4-12b | 42.7 | 648 | 8/8 |
+| qwen3.8-27b | 25.5 | 325 | 7/8 (arithmetic) |
+| Strata Qwen3.8-Flash-Next Q2_0, 32K | 54.8 | 859 | 7/8 thinking off; **8/8 thinking on** |
+| llama.cpp Qwen3.8-Flash-Next UD-Q3_K_XL | 9.0 | 29 | 4/8 thinking off |
+
+These ten prompts are easy for every model once it can think; they guard against a pack answering worse, and do not
+rank the models' ability.
+
 ## Best settings so far
 
 `STRATA_CONTEXT=32k`, `STRATA_SET=pool-workers=19`, pack IQ2_XS or Q2_0 (a tie on speed; Q2_0 did a little better on

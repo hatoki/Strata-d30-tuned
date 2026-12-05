@@ -1,0 +1,1 @@
+Sunlight enters the atmosphere and scatters off gas molecules, a process known as Rayleigh scattering. This scattering effect is much stronger for shorter wavelengths of light, such as blue, than for longer wavelengths like red. Consequently, blue light is dispersed across the sky in all directions, making it appear blue to our eyes.

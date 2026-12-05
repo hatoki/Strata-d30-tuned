@@ -1,0 +1,1 @@
+Sunlight contains many colors, but air molecules scatter shorter wavelengths more strongly than longer ones. Blue light is scattered more than red light, so it reaches our eyes from many directions. This makes the sky appear blue.
