@@ -108,6 +108,10 @@ tokens those three were right. Both Korean prompts failed either way: the free-t
 limit, and it named the capital of Korea as a made-up word. Its English answers (code, bug, explanation, recall) were
 correct. Answers in `quality/dolphin-x1-trinity-nano-q8_0*`.
 
+Removed from d30-stack the same day (Tom's choice): asked one question in Open WebUI, it used Open WebUI's built-in
+tools to create eight scheduled automations, which started 56 chats in about six minutes. The automations and those
+chats were deleted and the model's download removed.
+
 ## Settings in use (2026-12-05)
 
 `STRATA_MODEL=Q2_0`, `STRATA_CONTEXT=128k`, `STRATA_SET=pool-workers=19` in d30-stack's `.env` (Tom's choice after the
