@@ -33,3 +33,4 @@
 | 2026-12-05 | Inkling-2-Mini SQ-15, 32k, STRATA_HIP_RDNA2_MOE=1 | bbfc661de | 28.6 | 189 |  |
 | 2026-12-05 | Inkling-2-Mini SQ-10, 128k, STRATA_HIP_RDNA2_MOE=1 | bbfc661de | 53.4 | 462 |  |
 | 2026-12-05 | Inkling-2-Mini SQ-10, 128k, STRATA_HIP_RDNA2_MOE=1, via llama-swap (d30-stack) | 4de7a5b0b | 53.0 | 463 |  |
+| 2026-12-09 | Dolphin X1 Trinity Nano Q8_0, llama.cpp, 64K | llama.cpp (llama-swap) | 126.0 | 3157 | dphn/Dolphin-X1-Trinity-Nano-GGUF, -ngl 99 -c 65536 --temp 0.15 |

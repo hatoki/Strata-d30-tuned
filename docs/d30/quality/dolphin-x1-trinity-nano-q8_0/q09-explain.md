@@ -1,0 +1,3 @@
+The blue color of the sky comes from Rayleigh scattering, where shorter wavelengths like blue light are scattered more by the gases in the atmosphere. When sunlight enters the atmosphere, it interacts with molecules like nitrogen and oxygen, and these molecules preferentially scatter the blue wavelengths. This scattering effect is why we see the sky as blue rather than other colors. The scattering is most intense at the zenith, which is why the sky appears brightest overhead.
+
+Additionally, the intensity of the blue depends on the angle of the sun. At midday, when the sun is directly overhead, the scattered light reaches our eyes from a more direct

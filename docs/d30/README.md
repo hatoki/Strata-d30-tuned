@@ -97,9 +97,16 @@ Same benchmark and prompts. gpt-oss always reasons: its decode speed counts reas
 | qwen3.8-27b | 25.5 | 325 | 7/8 (arithmetic) |
 | Strata Qwen3.8-Flash-Next Q2_0, 32K | 54.8 | 859 | 7/8 thinking off; **8/8 thinking on** |
 | llama.cpp Qwen3.8-Flash-Next UD-Q3_K_XL | 9.0 | 29 | 4/8 thinking off |
+| Dolphin X1 Trinity Nano Q8_0, 64K (added 2026-12-09) | 126.0 | 3157 | 6/8 with `--extra-tokens 512`; 3/8 without |
 
 These ten prompts are easy for every model once it can think; they guard against a pack answering worse, and do not
 rank the models' ability.
+
+Dolphin X1 Trinity Nano (dphn's fine-tune of Arcee's Trinity-Nano, 6B MoE, about 1B active) has no thinking switch, but
+it works step by step: with the prompts' normal limits it was cut off in the middle of three answers. With 512 extra
+tokens those three were right. Both Korean prompts failed either way: the free-text one repeats one sentence until the
+limit, and it named the capital of Korea as a made-up word. Its English answers (code, bug, explanation, recall) were
+correct. Answers in `quality/dolphin-x1-trinity-nano-q8_0*`.
 
 ## Settings in use (2026-12-05)
 
