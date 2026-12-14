@@ -1,0 +1,1 @@
+The bug is that `m` is initialized to `0` instead of the list's first element (or `-inf`), so if every number in the list is negative, the function wrongly returns `0` rather than the largest (least negative) value.

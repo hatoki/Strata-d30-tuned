@@ -1,0 +1,1 @@
+It rained today, so I stayed home and read a book.

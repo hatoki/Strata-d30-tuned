@@ -1,0 +1,3 @@
+Sunlight reaching Earth's atmosphere is a mixture of all visible colors, each with a different wavelength. Air molecules scatter light in all directions, and this scattering (called Rayleigh scattering) is far stronger for short wavelengths — blue light scatters roughly ten times more efficiently than red light. So when you look at any part of the sky away from the sun, you're seeing this scattered blue light arriving from all directions, which is why the sky appears blue rather than showing the sun's white disk everywhere.
+
+(A related question people often ask: why isn't the sky violet, since violet scatters even more? The sun emits less violet to begin with, much of it is absorbed in the upper atmosphere, and our eyes are far less sensitive to violet than to blue.)

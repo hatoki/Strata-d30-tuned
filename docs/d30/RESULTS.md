@@ -34,3 +34,13 @@
 | 2026-12-05 | Inkling-2-Mini SQ-10, 128k, STRATA_HIP_RDNA2_MOE=1 | bbfc661de | 53.4 | 462 |  |
 | 2026-12-05 | Inkling-2-Mini SQ-10, 128k, STRATA_HIP_RDNA2_MOE=1, via llama-swap (d30-stack) | 4de7a5b0b | 53.0 | 463 |  |
 | 2026-12-09 | Dolphin X1 Trinity Nano Q8_0, llama.cpp, 64K | llama.cpp (llama-swap) | 126.0 | 3157 | dphn/Dolphin-X1-Trinity-Nano-GGUF, -ngl 99 -c 65536 --temp 0.15 |
+| 2026-12-14 | Qwen4-35B-A3B UD-IQ2_XS llama.cpp Vulkan b13235, --fit, 64k | llama.cpp b13235 | 72.4 | 1105 | per-layer embd table lazy in RAM |
+| 2026-12-14 | Qwen4-35B-A3B UD-IQ3_XXS llama.cpp Vulkan b13235, --fit, 64k | llama.cpp b13235 | 29.4 | 413 | per-layer embd table lazy in RAM |
+| 2026-12-14 | Qwen4-35B-A3B UD-IQ3_XXS llama.cpp Vulkan b13235, --fit -fitt 256, 16k | llama.cpp b13235 | 61.0 | 1085 | 24k/32k spill after run 1 (~30 tok/s); 64k default fit 29 tok/s |
+| 2026-12-14 | Qwen4-35B-A3B UD-Q4_K_M llama.cpp Vulkan b13235, --fit, 64k | llama.cpp b13235 | 22.5 | 132 | default fit; experts partly in RAM |
+| 2026-12-15 | Qwen4-35B-A3B UD-Q4_K_M llama.cpp Vulkan b13235, -ngl 99 --n-cpu-moe 14, 16k | llama.cpp b13235 | 23.3 | 161 | 2 runs (sweep); n-cpu-moe 18: 21.3/133; -fitt 256 16k: 19.7-25.9/54 |
+| 2026-12-15 | Qwen4-35B-A3B UD-IQ3_XXS Strata q4_lite 0.1.74.2, 64k, MTP spec 3 (Terminal default) | 47f3a53f6 | 84.2 | 872 | via llama-swap; drafting=off ignored |
+| 2026-12-15 | Qwen4-35B-A3B UD-Q4_K_XL Strata q4_lite 0.1.74.2, 64k, MTP spec 3 (Terminal default) | 47f3a53f6 | 78.7 | 1514 | via llama-swap; drafting=off ignored |
+| 2026-12-15 | Qwen4-35B-A3B UD-Q4_K_XL Strata q4_lite 0.1.74.2, 128k, MTP spec 3 | 47f3a53f6 | 81.7 | 1515 | via llama-swap |
+| 2026-12-15 | Qwen4-35B-A3B UD-Q4_K_XL Strata, d30-stack defaults (128k, 1 slot), via llama-swap | 47f3a53f6 | 72.5 | 1512 | final check |
+| 2026-12-15 | Qwen4-35B-A3B UD-IQ2_XS llama.cpp b13235, 3 slots --kv-unified 64k, via llama-swap | llama.cpp b13235 | 70.7 | 1098 | final check |

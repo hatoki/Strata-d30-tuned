@@ -1,0 +1,1 @@
+The bug is that `m` is initialized to `0` instead of the first element of the list (e.g., `xs[0]`), so if all numbers in the list are negative, the function incorrectly returns `0` instead of the actual largest (least negative) number.

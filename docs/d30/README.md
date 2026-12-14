@@ -165,3 +165,84 @@ medians, same as every row in RESULTS.md. Decode varies by about 5 tok/s run to 
 its own container (`strata-inkling`: `MODEL=SQ-10`, `CONTEXT=128k`, `STRATA_SET=STRATA_HIP_RDNA2_MOE=1`). The engine
 package and the packs are in `/models/strata-inkling`. Through llama-swap: 53.0 tok/s decode, 463 tok/s prompt. Inkling
 and Qwen each need the whole card, so llama-swap runs one at a time. Switching from Inkling to Qwen took 84 s.
+
+## Qwen 4 (Qwen4-35B-A3B, 2026-12-14/15, measured, in the stack)
+
+Qwen4-35B-A3B is a 35B mixture-of-experts model with about 3B active per token. Unsloth's GGUF comes in two files: the
+model (part 1) and an 11.5 GB per-layer token table (part 2, the same bytes in every quant). The table stays in RAM in
+both engines. Tested on llama.cpp (Vulkan, in llama-swap) and on Strata's q4_lite engine built for this box. Every row
+is `tools/d30/bench_openai.py` through llama-swap, 3 runs, medians, unless marked. Concurrency is the new
+`tools/d30/bench_concurrent.py` (N streams of the SHORT prompt started together, median of 3 rounds).
+
+| Qwen4-35B-A3B | decode tok/s | prompt tok/s | quality prompts passed |
+| --- | --- | --- | --- |
+| llama.cpp UD-IQ2_XS (12.95 GB), 64k, all on the GPU | 72.4 | 1105 | 8/8 thinking on; 6/8 thinking off (maths, logic) |
+| llama.cpp UD-IQ3_XXS (17.2 GB), 64k, `--fit` | 29.4 | 413 | |
+| llama.cpp UD-IQ3_XXS, 16k, `-fitt 256` | 61.0 | 1085 | 8/8 thinking on |
+| llama.cpp UD-Q4_K_M (23.7 GB), 16k, `--n-cpu-moe 14` (2 runs) | 23.3 | 161 | |
+| **Strata UD-IQ3_XXS, 64k** | 84.2 | 872 | 8/8 thinking on |
+| **Strata UD-Q4_K_XL (24.7 GB), 64k** | 78.7 | 1514 | 8/8 thinking on; 7/8 thinking off |
+| **Strata UD-Q4_K_XL, 128k** | 81.7 | 1515 | |
+| Strata Qwen3.8-Flash-Next Q2_0, 128k (for comparison) | 53.3 | 862 | 8/8 thinking on |
+
+Concurrency (decode tok/s per stream / all streams together):
+
+| | 1 stream | 2 streams | 3 streams |
+| --- | --- | --- | --- |
+| llama.cpp UD-IQ2_XS, `-np 3 --kv-unified`, 64k shared | 72 / 63 | 56 / 96 | 47 / **113** |
+| llama.cpp UD-IQ2_XS, `-np 3`, 3 x 64k | 30 / 27 | 23 / 38 | 18 / 47 |
+| Strata UD-IQ3_XXS, `PARALLEL=3`, 64k | 85 / 73 | 40 / 70 | 32 / 85 |
+| Strata UD-Q4_K_XL, `PARALLEL=3`, 64k | 80 / 68 | 37 / 66 | 31 / 80 |
+
+### Decisions
+
+- **llama.cpp needed a newer build.** The llama-swap image had llama.cpp 12921, 48 commits before Qwen 4 support
+  (merge 74e7f44). Rebuilt with `docker compose build --pull llama-swap`: build 13235 (6790357d4). The old image is kept
+  as `local/llama-swap:vulkan-docker-20261205`. gemma-4-12b still loads and runs (38 tok/s on a short answer).
+- **llama.cpp: only the 2-bit file fits the 16 GB card.** llama.cpp's own placement (`--fit`) keeps the per-layer table
+  in RAM by itself (`--lazy-mode auto`: tensors over 4 GiB are read on demand), so no `-ot` rule was needed. The 3-bit
+  file fits only at 16k context with a 256 MiB margin; at 24k and 32k the first request is fast and the next ones drop
+  to about 30 tok/s (VRAM spills). A 128 MiB margin spills even at 32k. The 4-bit file must put experts in RAM, and the
+  CPUs (no AVX2) make that slow: every split tried was 20-26 tok/s, the best `--n-cpu-moe 14`.
+- **llama.cpp concurrency needs a shared context.** `-np 3 -c 196608` (64k per slot) filled the card and pushed weights to
+  RAM: even one stream fell to 30 tok/s. `-np 3 --kv-unified -c 65536` (the three slots share 64k) keeps one stream at 72
+  and gives 113 tok/s in total with three.
+- **Strata's q4_lite engine** (it caches the experts used most on the GPU and streams the rest from RAM) is the fastest
+  for one request with every file, and it is the only way the 4-bit file is fast here: 79-82 tok/s, 1,515 tok/s prompt,
+  128k context at no cost. Decode varies by about 10 tok/s run to run (MTP drafting). The expert cache holds about 8,500
+  of the 10,240 expert slots; the decode hit rate was 91-97%.
+- **Strata with several requests** shares about the same 70-85 tok/s between them: it does not gain throughput here.
+  For 2-3 users at once, llama.cpp's 2-bit entry is better.
+- **Quality:** thinking off fails the maths or logic prompt on every build tried; with thinking on, every build passed
+  8/8. Qwen 4's thinking is short (seconds), so it stays on.
+
+### The Strata build
+
+`tools/packaging/build_hip_linux.sh` in the D30 build image (`strata:d30-build`), about 10 minutes:
+
+```sh
+docker run --rm -v "$PWD":/src:ro -v ~/d30-qwen4-build:/out strata:d30-build bash -c '
+  hp=$(/rocm/bin/rocm-sdk path --root); sp=$(/rocm/bin/python3 -c "import sysconfig; print(sysconfig.get_paths()[\"purelib\"])")
+  PKGVER=0.1.74.2 SYMBOLS_DIR=/out/symbols VARIANT=rx6000 ARCHS=gfx1030 ISA_FLOOR=avx SHAPE=q4_lite SRC=/src \
+  HP=$hp CORE=$sp/_rocm_sdk_core LIBW=$(ls -d $sp/_rocm_sdk_libraries_* | head -1) OUT=/out COMMIT=<commit> \
+  bash /src/tools/packaging/build_hip_linux.sh'
+```
+
+- `SYMBOLS_DIR=/out/symbols`: the script keeps debug symbols in `<source>/symbols` by default, which fails on a
+  read-only source mount.
+- `PKGVER=0.1.74.2`: in this checkout (0.2.27) the `strata-q4-lite` program reports 0.1.74.2 while the script's default is
+  0.1.74, and the script stops on the difference.
+- The package (803 MiB) goes to `/models/strata-qwen4/engine/q4_lite/engine/`, mounted read-only at
+  `/opt/strata/components/shapes` in d30-stack's `strata-qwen4` container (`FAMILY=qwen4-35b-a3b`,
+  `STRATA_QWEN4_SHOW=1`, `MODEL=UD-Q4_K_XL`, `CONTEXT=128k`).
+- **Keep the engine mount read-only.** On start the Terminal downloads the newest release engine for the shape (0.1.79)
+  and tries to install it. The read-only mount stops that, and it says "Still using 0.1.74.2". A release engine is built
+  for AVX2 and would not run on these CPUs.
+- The model folder (`/models/strata-qwen4/models`, hard links to `/models/llm/qwen4`) must be writable: the first start
+  writes the engine's trunk view (`trunk40-<quant>.gguf`), the expert profile and the MTP drafter (`mtp-rt`) there. Part 2
+  is named `...UD-Q4_K_XL-00002-of-00002.gguf` for every quant (identical bytes; SHA-256 checked).
+- `DRAFTING=off` is saved in the preset but the engine still starts with `--mtp ... --spec 3` (not investigated; MTP is
+  what the measurements above ran with).
+- Each fresh container re-checks the 24.7 GB file (a few minutes) before it loads.
+
+Not tested: UD-IQ4_XS on Strata, `STRATA_HIP_RDNA2_MOE=1` on this engine, the Strata update to 0.2.30, vision.
