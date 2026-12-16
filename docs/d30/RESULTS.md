@@ -46,3 +46,4 @@
 | 2026-12-15 | Qwen4-35B-A3B UD-IQ2_XS llama.cpp b13235, 3 slots --kv-unified 64k, via llama-swap | llama.cpp b13235 | 70.7 | 1098 | final check |
 | 2026-12-15 | Qwen4-35B-A3B UD-IQ2_XS llama.cpp b13235, 3 slots --kv-unified 64k, + mmproj-F16 (vision) | llama.cpp b13235 | 47.5 | 828 | picture reader on the GPU |
 | 2026-12-15 | Qwen4-35B-A3B UD-IQ2_XS llama.cpp b13235, 3 slots 64k, + mmproj-F16 --no-mmproj-offload (vision on CPU) | llama.cpp b13235 | 72.4 | 1107 | 2 runs; a 1024x1024 photo reads in ~16 s on the CPU; reader on the GPU: 47.5 / 828 |
+| 2026-12-16 | Qwen4-35B-A3B UD-Q4_K_XL Strata, 128k, + CPU picture reader (mmproj-BF16) | 46b053809 | 77.5 | 1499 | via llama-swap; photo 1024x1024 = ~330 prompt tokens |
