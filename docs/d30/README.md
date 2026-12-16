@@ -207,6 +207,8 @@ Concurrency (decode tok/s per stream / all streams together):
 - **llama.cpp concurrency needs a shared context.** `-np 3 -c 196608` (64k per slot) filled the card and pushed weights to
   RAM: even one stream fell to 30 tok/s. `-np 3 --kv-unified -c 65536` (the three slots share 64k) keeps one stream at 72
   and gives 113 tok/s in total with three.
+  128k shared (2026-12-16) fits only with 8-bit conversation memory (`-fa on -ctk q8_0 -ctv q8_0`): 71 alone, 110 in
+  total with three; at 16-bit the 128k spilled (35 alone). A 113k-token prompt read at 810 tok/s and the planted line was found.
 - **Strata's q4_lite engine** (it caches the experts used most on the GPU and streams the rest from RAM) is the fastest
   for one request with every file, and it is the only way the 4-bit file is fast here: 79-82 tok/s, 1,515 tok/s prompt,
   128k context at no cost. Decode varies by about 10 tok/s run to run (MTP drafting). The expert cache holds about 8,500
